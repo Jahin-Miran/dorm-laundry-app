@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laundry Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <style>
+    input,
+    select,
+    button {
+      font-size: 16px !important;
+    }
+
+    :root {
+      --ink: #1B1F22;
+      --ink-soft: #5B6469;
+      --paper: #F1F3F0;
+      --panel: #FFFFFF;
+      --line: #E1E5E1;
+      --teal: #1F5C52;
+      --teal-deep: #123D36;
+      --teal-pale: #E4EEEC;
+      --gold: #A9832E;
+      --gold-pale: #F5EBD3;
+      --brick: #B0503D;
+      --brick-pale: #F7E6E1;
+      --shadow: 0 1px 2px rgba(27, 31, 34, 0.04), 0 8px 24px rgba(27, 31, 34, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --ink: #ECEFEC;
+      --ink-soft: #9BA6A9;
+      --paper: #14181A;
+      --panel: #1E2426;
+      --line: #2B3234;
+      --teal: #41A08F;
+      --teal-deep: #2C7566;
+      --teal-pale: rgba(65, 160, 143, 0.16);
+      --gold: #DDAE55;
+      --gold-pale: rgba(221, 174, 85, 0.16);
+      --brick: #E1836C;
+      --brick-pale: rgba(225, 131, 108, 0.16);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      transition: background .15s ease, color .15s ease;
+    }
+
+    .serif {
+      font-family: 'Fraunces', serif;
+      letter-spacing: -0.01em;
+    }
+
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 28px 20px 70px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .global-controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 70;
+    }
+
+    .gc-btn {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--ink-soft);
+      box-shadow: var(--shadow);
+    }
+
+    .gc-btn.active {
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .lang-group {
+      display: flex;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .lang-group button {
+      border: none;
+      background: none;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--ink-soft);
+    }
+
+    .lang-group button.active {
+      background: var(--teal);
+      color: white;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 22px;
+      margin-bottom: 26px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand .mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--teal);
+      position: relative;
+      flex: none;
+    }
+
+    .brand .mark::before {
+      content: '';
+      position: absolute;
+      inset: 7px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-bottom-color: transparent;
+    }
+
+    .brand .name {
+      font-family: 'Fraunces';
+      font-weight: 600;
+      font-size: 21px;
+    }
+
+    .who-wrap {
+      position: relative;
+    }
+
+    .who {
+      font-size: 13.5px;
+      color: var(--ink-soft);
+      font-weight: 500;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      cursor: pointer;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .who:hover {
+      border-color: var(--ink);
+    }
+
+    .who b {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      min-width: 190px;
+      z-index: 40;
+      overflow: hidden;
+    }
+
+    .menu button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      background: none;
+      border: none;
+      font-family: 'Inter';
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .menu button:hover {
+      background: var(--paper);
+    }
+
+    .menu button.danger {
+      color: var(--brick);
+    }
+
+    .menu hr {
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 0;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 12px 18px;
+      font-family: 'Inter';
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform .08s ease, background .12s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--teal);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--teal-deep);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink);
+      border: 1.5px solid var(--line);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--ink);
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--brick);
+      border: 1.5px solid var(--brick);
+    }
+
+    .btn-danger:hover {
+      background: var(--brick);
+      color: white;
+    }
+
+    .btn-sm {
+      padding: 7px 13px;
+      font-size: 12.5px;
+      border-radius: 7px;
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 13px;
+    }
+
+    .login-shell {
+      min-height: calc(100vh - 40px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-card {
+      max-width: 400px;
+      width: 100%;
+      background: var(--panel);
+      border-radius: 18px;
+      padding: 40px 34px;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .login-card .mark {
+      width: 38px;
+      height: 38px;
+      margin-bottom: 18px;
+    }
+
+    .login-card h1 {
+      font-size: 28px;
+      margin: 0 0 6px;
+      font-weight: 600;
+    }
+
+    .login-card p.sub {
+      margin: 0 0 26px;
+      color: var(--ink-soft);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--ink-soft);
+      margin-bottom: 7px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 12px 13px;
+      border: 1.5px solid var(--line);
+      border-radius: 9px;
+      font-family: 'Inter';
+      font-size: 15px;
+      margin-bottom: 17px;
+      background: var(--panel);
+      color: var(--ink);
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px var(--teal-pale);
+    }
+
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .error {
+      background: var(--brick-pale);
+      color: var(--brick);
+      border: 1px solid var(--brick);
+      border-color: color-mix(in srgb, var(--brick) 40%, transparent);
+      padding: 11px 13px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      margin-bottom: 17px;
+    }
+
+    .success {
+      background: var(--teal-pale);
+      color: var(--teal);
+      border: 1px solid var(--teal);
+      padding: 11px 13px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      margin-bottom: 17px;
+    }
+
+    .note {
+      background: var(--teal-pale);
+      color: var(--teal);
+      border: 1px solid var(--teal);
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    .summary {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .summary .stat {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .summary .stat .num {
+      font-family: 'Fraunces';
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .summary .stat .lbl {
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-top: 5px;
+      font-weight: 600;
+    }
+
+    .section-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--ink-soft);
+      margin: 32px 0 13px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    .tile {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 18px 16px;
+      cursor: pointer;
+      transition: box-shadow .12s ease, transform .12s ease;
+      box-shadow: 0 1px 2px rgba(27, 31, 34, 0.03);
+    }
+
+    .tile:hover {
+      box-shadow: var(--shadow);
+      transform: translateY(-2px);
+    }
+
+    .tile-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .tile .tag {
+      font-family: 'Fraunces';
+      font-weight: 600;
+      font-size: 19px;
+    }
+
+    .tile .type {
+      font-size: 11px;
+      color: var(--ink-soft);
+      margin-top: 1px;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    .status-pill.free {
+      background: var(--teal-pale);
+      color: var(--teal);
+    }
+
+    .status-pill.busy {
+      background: var(--gold-pale);
+      color: var(--gold);
+    }
+
+    .horizon {
+      display: flex;
+      gap: 2.5px;
+      margin-top: 14px;
+    }
+
+    .hbar {
+      flex: 1;
+      height: 20px;
+      border-radius: 3px;
+      background: var(--line);
+      position: relative;
+    }
+
+    .hbar.l1 {
+      background: var(--teal-pale);
+    }
+
+    .hbar.l2 {
+      background: var(--gold-pale);
+    }
+
+    .hbar.l3 {
+      background: var(--teal);
+    }
+
+    .hbar.today {
+      outline: 1.5px solid var(--ink);
+      outline-offset: 1px;
+    }
+
+    .horizon-lbl {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: var(--ink-soft);
+      margin-top: 5px;
+      font-weight: 600;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 13, 0.55);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 40px 16px;
+      z-index: 50;
+      overflow-y: auto;
+    }
+
+    .modal {
+      background: var(--panel);
+      border-radius: 18px;
+      max-width: 480px;
+      width: 100%;
+      padding: 30px;
+      border: 1px solid var(--line);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 4px;
+    }
+
+    .modal h2 {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 600;
+    }
+
+    .modal .type-lbl {
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .close {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      color: var(--ink-soft);
+      line-height: 1;
+      padding: 0;
+    }
+
+    .close:hover {
+      color: var(--ink);
+    }
+
+    .strip-month-lbl {
+      font-family: 'Fraunces';
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--ink);
+      margin: 16px 0 8px;
+    }
+
+    .strip3w {
+      display: flex;
+      gap: 3px;
+      margin: 0 0 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scroll-snap-type: x proximity;
+    }
+
+    .day-pill {
+      flex: none;
+      width: 34px;
+      text-align: center;
+      padding: 7px 0 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1.5px solid var(--line);
+      background: var(--panel);
+      scroll-snap-align: center;
+    }
+
+    .day-pill.sel {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .day-pill .dname {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+    }
+
+    .day-pill.sel .dname {
+      color: var(--paper);
+      opacity: .7;
+    }
+
+    .day-pill .dnum {
+      font-family: 'Fraunces';
+      font-weight: 600;
+      font-size: 15px;
+      margin-top: 1px;
+    }
+
+    .day-pill .ddot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--gold);
+      margin: 4px auto 0;
+    }
+
+    .day-pill .ddot.none {
+      background: transparent;
+    }
+
+    .day-pill .dtoday {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--teal);
+      margin: 2px auto 0;
+    }
+
+    .day-list {
+      max-height: 190px;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .day-list .booking {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .day-list .booking:last-child {
+      border-bottom: none;
+    }
+
+    .day-list .empty {
+      padding: 16px 14px;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+    }
+
+    .who-tag {
+      color: var(--ink-soft);
+      font-size: 12.5px;
+    }
+
+    .badge-mine {
+      background: var(--teal);
+      color: white;
+      font-size: 10.5px;
+      padding: 2.5px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .mb-item {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 15px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 2px rgba(27, 31, 34, 0.03);
+    }
+
+    .mb-item .mtag {
+      font-family: 'Fraunces';
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    .mb-item .mtime {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      margin-top: 3px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--ink-soft);
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: var(--paper);
+      padding: 13px 22px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      z-index: 100;
+      box-shadow: var(--shadow);
+    }
+
+    .tl-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+
+    .tl-legend span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tl-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .tl-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .tl-nav input[type="date"] {
+      margin: 0;
+      width: auto;
+      flex: none;
+    }
+
+    .tl-hours {
+      display: grid;
+      grid-template-columns: 78px 1fr;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .tl-hourline {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+    }
+
+    .tl-row {
+      display: grid;
+      grid-template-columns: 78px 1fr;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .tl-label {
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .tl-track {
+      position: relative;
+      height: 26px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app" class="wrap"></div>
+
+  <script>
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+    /* ---------- config ---------- */
+    const MACHINES = [
+      ...Array.from({ length: 7 }, (_, i) => ({ id: 'W' + (i + 1), label: 'Washer ' + (i + 1), type: 'Washer' })),
+      ...Array.from({ length: 7 }, (_, i) => ({ id: 'D' + (i + 1), label: 'Dryer ' + (i + 1), type: 'Dryer' })),
+    ];
+    const MAX_DAYS_AHEAD = 28;   // booking cutoff: can only book up to 4 weeks ahead
+    const PAST_DAYS = 7;          // viewing/keeping window: last 1 week
+    const FUTURE_DAYS = 28;       // viewing/keeping window: next 4 weeks
+    const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const DOW_DE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const MONTHS_DE = ['Januar', 'Februar', 'M\u00e4rz', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+
+    /* ---------- database connection ---------- */
+    const SUPABASE_URL = 'https://myiokzrlerfoiqbbmpfm.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_J02fFnFuQsK5gov_4ccWOQ_1iyMEKQf';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    /* ---------- translations ---------- */
+    const STRINGS = {
+      en: {
+        appName: 'Laundry Board',
+        loginSub: 'Enter your building and room. First time here? Any 4\u20136 digit passcode you set becomes your login from now on.',
+        buildingLabel: 'Building number', roomLabel: 'Room number', passLabel: 'Passcode (4\u20136 digits)',
+        phBuilding: 'e.g. 3', phRoom: 'e.g. 214', phPass: 'e.g. 4821',
+        loginBtn: 'Log in', forgotBtn: 'Forgot passcode?',
+        forgotTitle: 'Reset passcode', forgotHint: 'Ask whoever manages the laundry board for the admin reset key.',
+        adminKeyLabel: 'Admin reset key', newPassLabel: 'New passcode (4\u20136 digits)', confirmPassLabel: 'Confirm new passcode',
+        resetBtn: 'Reset passcode',
+        changePassMenu: 'Change passcode', logoutMenu: 'Log out',
+        washersFreeLbl: 'Washers free now', dryersFreeLbl: 'Dryers free now',
+        noteText: 'Each machine shows the last week and next 4 weeks \u2014 tap it to see exact times, spot the gaps, and book. Reminders fire 1 hour before your session while this page stays open.',
+        washersTitle: 'Washers', dryersTitle: 'Dryers', myBookingsTitle: 'My bookings',
+        noBookingsText: 'No bookings yet. Tap a machine above to book a slot.',
+        cancelBtn: 'Cancel', freePill: 'Free', editBtn: 'Edit', saveChangesBtn: 'Save changes', editSlotTitle: 'Edit this booking',
+        rangeLbl: '\u20132 months to +4 months', todayLbl: 'Today',
+        bookAheadLbl: 'Grab any slot up to 4 weeks out',
+        startTimeLabel: 'Start time', durationLabel: 'Duration (min)', bookBtn: 'Book this slot',
+        errorPickTime: 'Pick a start time.', errorDuration: 'Duration must be between 10 and 360 minutes.',
+        errorPastTime: 'That time is in the past.', errorMaxAhead: 'You can only book up to 4 weeks ahead.',
+        errorOverlap: 'That slot overlaps an existing booking. Pick another time.',
+        errorSaveFail: 'Could not save the booking \u2014 please try again.',
+        toastCancelled: 'Booking cancelled.', toastOwnOnly: 'You can only cancel your own bookings.',
+        changePassTitle: 'Change passcode', currentPassLabel: 'Current passcode', updatePassBtn: 'Update passcode',
+        errorPassFormat: 'New passcode must be 4-6 digits.', errorPassMismatch: 'New passcode and confirmation don\u2019t match.',
+        errorCurrentWrong: 'Current passcode is incorrect.', successPassUpdated: 'Passcode updated.',
+        errorAdminKeyWrong: 'That admin reset key is incorrect.', errorBuildingRoom: 'Enter the building and room number.',
+        successReset: 'Passcode reset. You can log in now.', successSet: 'Passcode set. You can log in now.',
+        errorLoginFormat: 'Enter a building, room, and a 4-6 digit passcode.',
+        contactTutorHint: 'Stuck logging in? Contact your tutor for help.',
+        yourTag: 'You', dayTimelineTitle: 'Day timeline', legendWasher: 'Washer', legendDryer: 'Dryer', legendYours: 'Your booking',
+      },
+      de: {
+        appName: 'W\u00e4sche-Planer',
+        loginSub: 'Gib deine Geb\u00e4ude- und Zimmernummer ein. Zum ersten Mal hier? Der 4\u20136-stellige Passcode, den du jetzt festlegst, wird ab sofort dein Login.',
+        buildingLabel: 'Geb\u00e4udenummer', roomLabel: 'Zimmernummer', passLabel: 'Passcode (4\u20136 Ziffern)',
+        phBuilding: 'z. B. 3', phRoom: 'z. B. 214', phPass: 'z. B. 4821',
+        loginBtn: 'Anmelden', forgotBtn: 'Passcode vergessen?',
+        forgotTitle: 'Passcode zur\u00fccksetzen', forgotHint: 'Frag die Person, die den W\u00e4sche-Planer verwaltet, nach dem Admin-Reset-Schl\u00fcssel.',
+        adminKeyLabel: 'Admin-Reset-Schl\u00fcssel', newPassLabel: 'Neuer Passcode (4\u20136 Ziffern)', confirmPassLabel: 'Neuen Passcode best\u00e4tigen',
+        resetBtn: 'Passcode zur\u00fccksetzen',
+        changePassMenu: 'Passcode \u00e4ndern', logoutMenu: 'Abmelden',
+        washersFreeLbl: 'Waschmaschinen frei', dryersFreeLbl: 'Trockner frei',
+        noteText: 'Jede Maschine zeigt die letzte Woche und die n\u00e4chsten 4 Wochen \u2014 tippe darauf, um genaue Zeiten zu sehen, L\u00fccken zu finden und zu buchen. Erinnerungen kommen 1 Stunde vorher, solange diese Seite ge\u00f6ffnet bleibt.',
+        washersTitle: 'Waschmaschinen', dryersTitle: 'Trockner', myBookingsTitle: 'Meine Buchungen',
+        noBookingsText: 'Noch keine Buchungen. Tippe oben auf eine Maschine, um einen Termin zu buchen.',
+        cancelBtn: 'Stornieren', freePill: 'Frei', editBtn: 'Bearbeiten', saveChangesBtn: '\u00c4nderungen speichern', editSlotTitle: 'Buchung bearbeiten',
+        rangeLbl: '\u20132 Monate bis +4 Monate', todayLbl: 'Heute',
+        bookAheadLbl: 'Sichere dir jeden Termin bis zu 4 Wochen im Voraus',
+        startTimeLabel: 'Startzeit', durationLabel: 'Dauer (Min.)', bookBtn: 'Termin buchen',
+        errorPickTime: 'W\u00e4hle eine Startzeit.', errorDuration: 'Die Dauer muss zwischen 10 und 360 Minuten liegen.',
+        errorPastTime: 'Diese Zeit liegt in der Vergangenheit.', errorMaxAhead: 'Du kannst nur bis zu 4 Wochen im Voraus buchen.',
+        errorOverlap: 'Dieser Termin \u00fcberschneidet sich mit einer bestehenden Buchung. W\u00e4hle eine andere Zeit.',
+        errorSaveFail: 'Buchung konnte nicht gespeichert werden \u2014 bitte versuche es erneut.',
+        toastCancelled: 'Buchung storniert.', toastOwnOnly: 'Du kannst nur deine eigenen Buchungen stornieren.',
+        changePassTitle: 'Passcode \u00e4ndern', currentPassLabel: 'Aktueller Passcode', updatePassBtn: 'Passcode aktualisieren',
+        errorPassFormat: 'Neuer Passcode muss 4\u20136 Ziffern haben.', errorPassMismatch: 'Neuer Passcode und Best\u00e4tigung stimmen nicht \u00fcberein.',
+        errorCurrentWrong: 'Aktueller Passcode ist falsch.', successPassUpdated: 'Passcode aktualisiert.',
+        errorAdminKeyWrong: 'Der Admin-Reset-Schl\u00fcssel ist falsch.', errorBuildingRoom: 'Gib Geb\u00e4ude- und Zimmernummer ein.',
+        successReset: 'Passcode zur\u00fcckgesetzt. Du kannst dich jetzt anmelden.', successSet: 'Passcode festgelegt. Du kannst dich jetzt anmelden.',
+        errorLoginFormat: 'Gib Geb\u00e4ude, Zimmer und einen 4\u20136-stelligen Passcode ein.',
+        contactTutorHint: 'Komm nicht rein? Wende dich an deine:n Tutor:in.',
+        yourTag: 'Du', dayTimelineTitle: 'Tagesplan', legendWasher: 'Waschmaschine', legendDryer: 'Trockner', legendYours: 'Deine Buchung',
+      }
+    };
+    function t(key) { return STRINGS[state.lang][key] || key; }
+    function tWrongPass(b, r) { return state.lang === 'de' ? `Falscher Passcode f\u00fcr Geb\u00e4ude ${b}, Zimmer ${r}.` : `Wrong passcode for Building ${b}, Room ${r}.`; }
+    function tBldgRoom(b, r) { return state.lang === 'de' ? `Geb. ${b}, Zi. ${r}` : `Bldg ${b}, Rm ${r}`; }
+    function tBooked(label, start, end) { return (state.lang === 'de' ? 'Gebucht: ' : 'Booked ') + label + ' \u2014 ' + fmtTime(start) + ' ' + (state.lang === 'de' ? 'bis' : 'to') + ' ' + fmtTime(end); }
+    function tReminder(label, time) { return state.lang === 'de' ? `Erinnerung: ${label} beginnt um ${time}` : `Reminder: ${label} starts at ${time}`; }
+    function tUntil(time) { return (state.lang === 'de' ? 'Bis ' : 'Until ') + time; }
+
+    /* ---------- state ---------- */
+    let state = {
+      screen: 'login', loginError: '', student: null, bookingsCache: {},
+      modalMachine: null, modalDate: todayStr(), formStart: '', formDuration: 60, formError: '',
+      toast: '', notified: new Set(), menuOpen: false,
+      changePassOpen: false, changePassError: '', changePassSuccess: '',
+      forgotOpen: false, forgotError: '', forgotSuccess: '',
+      lang: 'en', theme: 'light', timelineDate: todayStr(), editingBookingId: null,
+    };
+
+    function todayStr() { return new Date().toISOString().slice(0, 10); }
+    function addDays(dateStr, n) { const d = new Date(dateStr + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+    function fullRangeDays() { return Array.from({ length: PAST_DAYS + FUTURE_DAYS + 1 }, (_, i) => addDays(todayStr(), i - PAST_DAYS)); }
+    function monthLabelFor(dateStr) {
+      const dt = new Date(dateStr + 'T00:00:00');
+      const arr = state.lang === 'de' ? MONTHS_DE : MONTHS;
+      return `${arr[dt.getMonth()]} ${dt.getFullYear()}`;
+    }
+    async function sha256(text) {
+      const enc = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest('SHA-256', enc);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function showToast(msg) { state.toast = msg; render(); setTimeout(() => { state.toast = ''; render(); }, 2400); }
+
+    /* ---------- database helpers ---------- */
+    async function getStudent(key) {
+      try {
+        const { data, error } = await sb.from('students').select('*').eq('key', key).maybeSingle();
+        if (error || !data) return null;
+        return { hash: data.passcode_hash, building: data.building, room: data.room };
+      } catch (e) { return null; }
+    }
+    async function setStudent(key, data) {
+      await sb.from('students').upsert({ key, building: data.building, room: data.room, passcode_hash: data.hash });
+    }
+    async function getBookings(machineId) {
+      try {
+        const { data, error } = await sb.from('bookings').select('id,building,room,start_time,end_time').eq('machine_id', machineId);
+        if (error || !data) return [];
+        return data.map(row => ({ id: row.id, building: row.building, room: row.room, start: row.start_time, end: row.end_time }));
+      } catch (e) { return []; }
+    }
+    async function getMyBookings(building, room) {
+      try {
+        const { data, error } = await sb.from('bookings').select('id,machine_id,start_time,end_time').eq('building', building).eq('room', room);
+        if (error || !data) return [];
+        return data.map(row => ({ id: row.id, machineId: row.machine_id, start: row.start_time, end: row.end_time }));
+      } catch (e) { return []; }
+    }
+    async function insertBooking(machineId, booking) {
+      const { error } = await sb.from('bookings').insert({ machine_id: machineId, building: booking.building, room: booking.room, start_time: booking.start, end_time: booking.end });
+      if (error) console.error('insertBooking failed:', error);
+      return !error;
+    }
+    async function deleteBooking(bookingId) {
+      const { error } = await sb.from('bookings').delete().eq('id', bookingId);
+      return !error;
+    }
+    async function updateBooking(bookingId, start, end) {
+      const { error } = await sb.from('bookings').update({ start_time: start, end_time: end }).eq('id', bookingId);
+      return !error;
+    }
+    async function loadAllBookings() {
+      try {
+        const { data, error } = await sb.from('bookings').select('id,machine_id,building,room,start_time,end_time');
+        const grouped = {}; MACHINES.forEach(m => grouped[m.id] = []);
+        if (!error && data) {
+          data.forEach(row => {
+            (grouped[row.machine_id] = grouped[row.machine_id] || []).push(
+              { id: row.id, building: row.building, room: row.room, start: row.start_time, end: row.end_time });
+          });
+        }
+        state.bookingsCache = grouped;
+      } catch (e) { /* keep previous cache on network hiccup */ }
+    }
+    // Retention cleanup: keeps only last 2 months + next 4 months of bookings, so the free-tier
+    // database stays small forever. Runs quietly whenever someone logs in.
+    async function cleanupOldBookings() {
+      try {
+        const pastCutoff = addDays(todayStr(), -PAST_DAYS) + 'T00:00:00.000Z';
+        const futureCutoff = addDays(todayStr(), FUTURE_DAYS) + 'T23:59:59.999Z';
+        await sb.from('bookings').delete().or(`start_time.lt.${pastCutoff},start_time.gt.${futureCutoff}`);
+      } catch (e) { /* non-critical, will retry on next login */ }
+    }
+
+    /* ---------- theme / language ---------- */
+    function applyTheme() { document.documentElement.setAttribute('data-theme', state.theme); }
+    function toggleTheme() { state.theme = state.theme === 'light' ? 'dark' : 'light'; applyTheme(); render(); }
+    function setLang(l) { state.lang = l; render(); }
+
+    /* ---------- login ---------- */
+    async function handleLogin(building, room, passcode) {
+      state.loginError = '';
+      if (!building || !room || !/^\d{4,6}$/.test(passcode)) { state.loginError = t('errorLoginFormat'); render(); return; }
+      const key = building.trim() + '-' + room.trim();
+      const hash = await sha256(passcode);
+      const existing = await getStudent(key);
+      if (existing) {
+        if (existing.hash !== hash) { state.loginError = tWrongPass(building, room); render(); return; }
+      } else {
+        await setStudent(key, { hash, building: building.trim(), room: room.trim() });
+      }
+      state.student = { building: building.trim(), room: room.trim(), key };
+      state.screen = 'board';
+      await loadAllBookings();
+      cleanupOldBookings(); // fire-and-forget
+      render();
+      startReminderLoop();
+    }
+    function handleLogout() { state.student = null; state.screen = 'login'; state.menuOpen = false; render(); }
+    function toggleMenu() { state.menuOpen = !state.menuOpen; render(); }
+    function openChangePass() { state.changePassOpen = true; state.menuOpen = false; state.changePassError = ''; state.changePassSuccess = ''; render(); }
+    function closeChangePass() { state.changePassOpen = false; render(); }
+    async function submitChangePass(oldP, newP, confirmP) {
+      state.changePassError = ''; state.changePassSuccess = '';
+      if (!/^\d{4,6}$/.test(newP)) { state.changePassError = t('errorPassFormat'); render(); return; }
+      if (newP !== confirmP) { state.changePassError = t('errorPassMismatch'); render(); return; }
+      const existing = await getStudent(state.student.key);
+      const oldHash = await sha256(oldP);
+      if (!existing || existing.hash !== oldHash) { state.changePassError = t('errorCurrentWrong'); render(); return; }
+      const newHash = await sha256(newP);
+      await setStudent(state.student.key, { ...existing, hash: newHash });
+      state.changePassSuccess = t('successPassUpdated');
+      render();
+      setTimeout(() => { state.changePassOpen = false; render(); }, 1100);
+    }
+    function openForgotPass() { state.forgotOpen = true; state.forgotError = ''; state.forgotSuccess = ''; render(); }
+    function closeForgotPass() { state.forgotOpen = false; render(); }
+    // Forget passcode flow: user enters building, room, admin reset key, new passcode, confirm passcode. Server verifies admin key and updates the hash in the database.
+    async function submitForgotPass(building, room, adminKey, newP, confirmP) {
+      state.forgotError = '';
+      state.forgotSuccess = '';
+
+      // 1. Validate form fields
+      if (!building || !room) { state.forgotError = t('errorBuildingRoom'); render(); return; }
+      if (!/^\d{4,6}$/.test(newP)) { state.forgotError = t('errorPassFormat'); render(); return; }
+      if (newP !== confirmP) { state.forgotError = t('errorPassMismatch'); render(); return; }
+
+      // 2. Hash the new passcode using your existing sha256 helper
+      const newHash = await sha256(newP);
+
+      // 3. Ask Supabase (sb) to verify the tutor key and update the database on the server
+      const { data: success, error } = await sb.rpc('tutor_reset_passcode', {
+        p_building: building.trim(),
+        p_room: room.trim(),
+        p_tutor_key: adminKey.trim(),
+        p_new_hash: newHash
+      });
+
+      // 4. Show success or error in the modal
+      if (error || !success) {
+        state.forgotError = t('errorAdminKeyWrong');
+        render();
+      } else {
+        state.forgotSuccess = t('successReset');
+        render();
+        setTimeout(() => { state.forgotOpen = false; render(); }, 1300);
+      }
+    }
+
+    /* ---------- strip scroll helpers ---------- */
+    function centerPillScrollLeft(container, pill) {
+      return pill.offsetLeft - (container.clientWidth / 2) + (pill.clientWidth / 2);
+    }
+    function animateScrollTo(container, targetLeft, duration) {
+      const startLeft = container.scrollLeft;
+      const delta = targetLeft - startLeft;
+      if (Math.abs(delta) < 1) return;
+      const startTime = performance.now();
+      function ease(t) { return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; } // easeInOutQuad
+      function step(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / duration);
+        container.scrollLeft = startLeft + delta * ease(t);
+        if (t < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+    function scrollStripToSelected(duration) {
+      const container = document.getElementById('strip3w');
+      const sel = document.querySelector('.day-pill.sel');
+      if (!container || !sel) return;
+      animateScrollTo(container, centerPillScrollLeft(container, sel), duration);
+    }
+    function updateStripMonthLabel() {
+      const container = document.getElementById('strip3w');
+      const lbl = document.getElementById('strip-month-lbl');
+      if (!container || !lbl) return;
+      const centerX = container.scrollLeft + container.clientWidth / 2;
+      const pills = container.querySelectorAll('.day-pill');
+      let closest = null, closestDist = Infinity;
+      pills.forEach(p => {
+        const mid = p.offsetLeft + p.clientWidth / 2;
+        const dist = Math.abs(mid - centerX);
+        if (dist < closestDist) { closestDist = dist; closest = p; }
+      });
+      if (closest) {
+        const d = closest.getAttribute('data-pick-day');
+        if (d) lbl.textContent = monthLabelFor(d);
+      }
+    }
+
+    /* ---------- booking logic ---------- */
+    function overlaps(aStart, aEnd, bStart, bEnd) { return aStart < bEnd && aEnd > bStart; }
+    async function openMachine(machineId, dateStr) {
+      state.modalMachine = machineId; state.modalDate = dateStr || todayStr();
+      state.formStart = ''; state.formDuration = 60; state.formError = ''; state.editingBookingId = null;
+      state.bookingsCache[machineId] = await getBookings(machineId);
+      render();
+      scrollStripToSelected(1);
+      updateStripMonthLabel();
+    }
+    async function editBooking(machineId, bookingId) {
+      state.bookingsCache[machineId] = await getBookings(machineId);
+      const b = (state.bookingsCache[machineId] || []).find(x => x.id === bookingId);
+      if (!b) return;
+      const s = new Date(b.start), e = new Date(b.end);
+      state.modalMachine = machineId;
+      state.modalDate = s.toISOString().slice(0, 10);
+      state.formStart = String(s.getHours()).padStart(2, '0') + ':' + String(s.getMinutes()).padStart(2, '0');
+      state.formDuration = Math.round((e - s) / 60000);
+      state.formError = '';
+      state.editingBookingId = bookingId;
+      render();
+      scrollStripToSelected(1);
+      updateStripMonthLabel();
+    }
+    function closeModal() { state.modalMachine = null; state.editingBookingId = null; render(); }
+    async function submitBooking() {
+      state.formError = '';
+      const m = state.modalMachine;
+      if (!state.formStart) { state.formError = t('errorPickTime'); render(); return; }
+      const dur = parseInt(state.formDuration, 10);
+      if (!dur || dur < 10 || dur > 360) { state.formError = t('errorDuration'); render(); return; }
+      const startDate = new Date(state.modalDate + 'T' + state.formStart + ':00');
+      const endDate = new Date(startDate.getTime() + dur * 60000);
+      const now = new Date();
+      const maxD = new Date(); maxD.setDate(maxD.getDate() + MAX_DAYS_AHEAD);
+      if (startDate < now) { state.formError = t('errorPastTime'); render(); return; }
+      if (startDate > maxD) { state.formError = t('errorMaxAhead'); render(); return; }
+      const fresh = await getBookings(m);
+      const conflict = fresh.some(b => b.id !== state.editingBookingId && overlaps(startDate, endDate, new Date(b.start), new Date(b.end)));
+      if (conflict) { state.formError = t('errorOverlap'); state.bookingsCache[m] = fresh; render(); return; }
+      let ok;
+      if (state.editingBookingId) {
+        ok = await updateBooking(state.editingBookingId, startDate.toISOString(), endDate.toISOString());
+      } else {
+        ok = await insertBooking(m, { building: state.student.building, room: state.student.room, start: startDate.toISOString(), end: endDate.toISOString() });
+      }
+      if (!ok) { state.formError = t('errorSaveFail'); render(); return; }
+      state.bookingsCache[m] = await getBookings(m);
+      state.editingBookingId = null;
+      closeModal();
+      showToast(tBooked(MACHINES.find(x => x.id === m).label, startDate, endDate));
+    }
+    async function cancelBooking(machineId, bookingId) {
+      const fresh = await getBookings(machineId);
+      const target = fresh.find(b => b.id === bookingId);
+      if (!target) return;
+      if (target.building !== state.student.building || target.room !== state.student.room) { showToast(t('toastOwnOnly')); return; }
+      const ok = await deleteBooking(bookingId);
+      if (!ok) { showToast(t('errorSaveFail')); return; }
+      state.bookingsCache[machineId] = await getBookings(machineId);
+      render();
+      showToast(t('toastCancelled'));
+    }
+
+    /* ---------- reminders ---------- */
+    function startReminderLoop() {
+      if ('Notification' in window && Notification.permission === 'default') { Notification.requestPermission(); }
+      setInterval(async () => {
+        if (!state.student) return;
+        const mine = await getMyBookings(state.student.building, state.student.room);
+        const now = Date.now();
+        for (const b of mine) {
+          const diffMin = (new Date(b.start).getTime() - now) / 60000;
+          if (diffMin <= 60 && diffMin > 53 && !state.notified.has(b.id)) {
+            state.notified.add(b.id);
+            const label = MACHINES.find(x => x.id === b.machineId)?.label || b.machineId;
+            const timeStr = fmtTime(new Date(b.start));
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification(state.lang === 'de' ? 'W\u00e4sche-Erinnerung' : 'Laundry reminder', { body: tReminder(label, timeStr) });
+            } else { showToast(tReminder(label, timeStr)); }
+          }
+        }
+      }, 120000);
+    }
+
+    /* ---------- formatting ---------- */
+    function fmtTime(d) { return d.toLocaleTimeString(state.lang === 'de' ? 'de-DE' : 'en-US', { hour: '2-digit', minute: '2-digit' }); }
+    function fmtDate(d) { return d.toLocaleDateString(state.lang === 'de' ? 'de-DE' : 'en-US', { month: 'short', day: 'numeric' }); }
+    function machineStatusNow(machineId) {
+      const list = state.bookingsCache[machineId] || [];
+      const now = new Date();
+      const current = list.find(b => new Date(b.start) <= now && new Date(b.end) > now);
+      if (current) return { busy: true, until: fmtTime(new Date(current.end)) };
+      return { busy: false };
+    }
+    function dayLoad(machineId, dateStr) {
+      const list = state.bookingsCache[machineId] || [];
+      const count = list.filter(b => new Date(b.start).toISOString().slice(0, 10) === dateStr).length;
+      if (count === 0) return 0; if (count <= 1) return 1; if (count <= 3) return 2; return 3;
+    }
+    function next21Days() { return Array.from({ length: MAX_DAYS_AHEAD + 1 }, (_, i) => addDays(todayStr(), i)); }
+
+    function dayTimelineHTML() {
+      const d = state.timelineDate;
+      const dow = state.lang === 'de' ? DOW_DE : DOW;
+      const minDate = addDays(todayStr(), -PAST_DAYS);
+      const maxDate = addDays(todayStr(), FUTURE_DAYS);
+      const rows = MACHINES.map(m => {
+        const list = (state.bookingsCache[m.id] || []).filter(b => new Date(b.start).toISOString().slice(0, 10) === d);
+        const blocks = list.map(b => {
+          const s = new Date(b.start), e = new Date(b.end);
+          const startMin = s.getHours() * 60 + s.getMinutes();
+          const durMin = (e - s) / 60000;
+          let left = (startMin / 1440) * 100;
+          let width = Math.max((durMin / 1440) * 100, 0.8);
+          if (left + width > 100) width = 100 - left;
+          const mine = b.building === state.student.building && b.room === state.student.room;
+          const color = m.type === 'Washer' ? '#1D9E75' : '#D85A30';
+          const border = mine ? 'border:2px solid #534AB7;' : '';
+          const tip = (mine ? t('yourTag') : tBldgRoom(b.building, b.room)) + ' ' + fmtTime(s) + '\u2013' + fmtTime(e);
+          return `<div style="position:absolute;left:${left}%;width:${width}%;top:0;height:100%;background:${color};${border}border-radius:6px;" title="${tip}"></div>`;
+        }).join('');
+        return `<div class="tl-row"><span class="tl-label">${m.label}</span><div class="tl-track" data-tl-machine="${m.id}">${blocks}</div></div>`;
+      }).join('');
+      return `
+    <div class="tl-legend">
+      <span><span class="tl-swatch" style="background:#1D9E75;"></span>${t('legendWasher')}</span>
+      <span><span class="tl-swatch" style="background:#D85A30;"></span>${t('legendDryer')}</span>
+      <span><span class="tl-swatch" style="border:2px solid #534AB7;"></span>${t('legendYours')}</span>
+    </div>
+    <div class="tl-nav">
+      <button class="btn btn-ghost btn-sm" id="tl-prev">&lsaquo;</button>
+      <input type="date" id="tl-date" value="${d}" min="${minDate}" max="${maxDate}" />
+      <button class="btn btn-ghost btn-sm" id="tl-next">&rsaquo;</button>
+    </div>
+    <div class="tl-hours"><span></span><div class="tl-hourline"><span>0:00</span><span>4:00</span><span>8:00</span><span>12:00</span><span>16:00</span><span>20:00</span></div></div>
+    ${rows}
+  `;
+    }
+
+    /* ---------- render ---------- */
+    function globalControlsHTML() {
+      return `
+    <div class="global-controls">
+      <div class="lang-group">
+        <button data-lang="en" class="${state.lang === 'en' ? 'active' : ''}">EN</button>
+        <button data-lang="de" class="${state.lang === 'de' ? 'active' : ''}">DE</button>
+      </div>
+      <button class="gc-btn" id="theme-toggle">${state.theme === 'light' ? '\u263e' : '\u2600'}</button>
+    </div>
+  `;
+    }
+    function bindGlobalControls() {
+      document.querySelectorAll('[data-lang]').forEach(el => { el.onclick = () => setLang(el.getAttribute('data-lang')); });
+      const tt = document.getElementById('theme-toggle'); if (tt) tt.onclick = toggleTheme;
+    }
+    function render() {
+      const scrollY = window.scrollY;
+      const prevStrip = document.getElementById('strip3w');
+      const prevStripLeft = prevStrip ? prevStrip.scrollLeft : null;
+      applyTheme();
+      const app = document.getElementById('app');
+      const inner = state.screen === 'login' ? loginView() : boardView();
+      app.innerHTML = globalControlsHTML() + inner;
+      bindGlobalControls();
+      if (state.screen === 'login') { bindLoginEvents(); } else { bindBoardEvents(); }
+      window.scrollTo(0, scrollY);
+      if (prevStripLeft !== null) {
+        const newStrip = document.getElementById('strip3w');
+        if (newStrip) newStrip.scrollLeft = prevStripLeft;
+      }
+    }
+
+    function loginView() {
+      return `
+    <div class="login-shell">
+      <div class="login-card">
+        <div class="mark"></div>
+        <h1 class="serif">${t('appName')}</h1>
+        <p style="margin:0 0 14px;font-weight:600;font-size:14px;color:var(--teal);">Leonhard-Paminger-Stra&szlig;e</p>
+        <p class="sub">${t('loginSub')}</p>
+        ${state.loginError ? `<div class="error">${state.loginError}</div>` : ''}
+        
+        <label>${t('buildingLabel')}</label>
+        <input id="in-building" placeholder="${t('phBuilding')}" inputmode="numeric" pattern="[0-9]*" />
+        
+        <label>${t('roomLabel')}</label>
+        <input id="in-room" placeholder="${t('phRoom')}" inputmode="numeric" pattern="[0-9]*" />
+        
+        <label>${t('passLabel')}</label>
+        <input id="in-pass" placeholder="${t('phPass')}" inputmode="numeric" pattern="[0-9]*" type="password" maxlength="6" />
+        
+        <button class="btn btn-primary btn-full" id="btn-login">${t('loginBtn')}</button>
+        <button class="btn btn-ghost btn-full" style="margin-top:10px;" id="btn-forgot">${t('forgotBtn')}</button>
+        <p style="text-align:center;margin:14px 0 0;font-size:12px;color:var(--ink-soft);">${t('contactTutorHint')}</p>
+      </div>
+      ${state.forgotOpen ? forgotPassHTML() : ''}
+    </div>
+  `;
+    }
+    function forgotPassHTML() {
+      return `
+    <div class="overlay" id="fp-overlay">
+      <div class="modal" style="max-width:380px;">
+        <div class="modal-head"><h2 class="serif">${t('forgotTitle')}</h2><button class="close" id="fp-close">&times;</button></div>
+        <p class="sub" style="margin-top:8px;">${t('forgotHint')}</p>
+        ${state.forgotError ? `<div class="error">${state.forgotError}</div>` : ''}
+        ${state.forgotSuccess ? `<div class="success">${state.forgotSuccess}</div>` : ''}
+        <label>${t('buildingLabel')}</label><input id="fp-building" inputmode="numeric" />
+        <label>${t('roomLabel')}</label><input id="fp-room" />
+        <label>${t('adminKeyLabel')}</label><input id="fp-key" type="password" />
+        <label>${t('newPassLabel')}</label><input id="fp-new" type="password" maxlength="6" inputmode="numeric" />
+        <label>${t('confirmPassLabel')}</label><input id="fp-confirm" type="password" maxlength="6" inputmode="numeric" />
+        <button class="btn btn-primary btn-full" id="fp-submit">${t('resetBtn')}</button>
+      </div>
+    </div>
+  `;
+    }
+    function bindLoginEvents() {
+      document.getElementById('btn-login').onclick = () => { handleLogin(document.getElementById('in-building').value, document.getElementById('in-room').value, document.getElementById('in-pass').value); };
+      document.getElementById('btn-forgot').onclick = openForgotPass;
+      if (state.forgotOpen) {
+        document.getElementById('fp-close').onclick = closeForgotPass;
+        document.getElementById('fp-overlay').onclick = (e) => { if (e.target.id === 'fp-overlay') closeForgotPass(); };
+        document.getElementById('fp-submit').onclick = () => {
+          submitForgotPass(document.getElementById('fp-building').value, document.getElementById('fp-room').value, document.getElementById('fp-key').value, document.getElementById('fp-new').value, document.getElementById('fp-confirm').value);
+        };
+      }
+    }
+
+    function boardView() {
+      const washers = MACHINES.filter(m => m.type === 'Washer');
+      const dryers = MACHINES.filter(m => m.type === 'Dryer');
+      const freeWashers = washers.filter(m => !machineStatusNow(m.id).busy).length;
+      const freeDryers = dryers.filter(m => !machineStatusNow(m.id).busy).length;
+      const myBookings = [];
+      MACHINES.forEach(m => { (state.bookingsCache[m.id] || []).forEach(b => { if (b.building === state.student.building && b.room === state.student.room) { myBookings.push({ ...b, machine: m }); } }); });
+      myBookings.sort((a, b) => new Date(a.start) - new Date(b.start));
+
+      return `
+    <div class="topbar">
+      <div class="brand"><div class="mark"></div><div class="name serif">${t('appName')}</div></div>
+      <div class="who-wrap">
+        <div class="who" id="who-toggle">Bldg <b>${state.student.building}</b> \u00b7 Rm <b>${state.student.room}</b> \u25be</div>
+        ${state.menuOpen ? `<div class="menu"><button id="btn-change-pass">${t('changePassMenu')}</button><hr/><button class="danger" id="btn-logout">${t('logoutMenu')}</button></div>` : ''}
+      </div>
+    </div>
+    <div class="summary">
+      <div class="stat"><div class="num tabular serif">${freeWashers}/${washers.length}</div><div class="lbl">${t('washersFreeLbl')}</div></div>
+      <div class="stat"><div class="num tabular serif">${freeDryers}/${dryers.length}</div><div class="lbl">${t('dryersFreeLbl')}</div></div>
+    </div>
+    <div class="note">${t('noteText')}</div>
+    <div class="section-title">${t('dayTimelineTitle')}</div>
+    ${dayTimelineHTML()}
+    <div class="section-title">${t('washersTitle')}</div>
+    <div class="grid">${washers.map(tileHTML).join('')}</div>
+    <div class="section-title">${t('dryersTitle')}</div>
+    <div class="grid">${dryers.map(tileHTML).join('')}</div>
+    <div class="section-title">${t('myBookingsTitle')}</div>
+    ${myBookings.length === 0 ? `<div class="empty-state">${t('noBookingsText')}</div>` :
+          myBookings.map(b => `
+        <div class="mb-item">
+          <div><div class="mtag serif">${b.machine.label}</div><div class="mtime tabular">${fmtDate(new Date(b.start))} \u00b7 ${fmtTime(new Date(b.start))} \u2013 ${fmtTime(new Date(b.end))}</div></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost btn-sm" data-edit="${b.machine.id}|${b.id}">${t('editBtn')}</button>
+            <button class="btn btn-danger btn-sm" data-cancel="${b.machine.id}|${b.id}">${t('cancelBtn')}</button>
+          </div>
+        </div>`).join('')
+        }
+    ${state.modalMachine ? modalHTML() : ''}
+    ${state.changePassOpen ? changePassHTML() : ''}
+    ${state.toast ? `<div class="toast">${state.toast}</div>` : ''}
+  `;
+    }
+
+    function tileHTML(m) {
+      const st = machineStatusNow(m.id);
+      const days = next21Days();
+      return `
+    <div class="tile" data-open="${m.id}">
+      <div class="tile-top">
+        <div><div class="tag serif">${m.label}</div><div class="type">${m.type}</div></div>
+        <div class="status-pill ${st.busy ? 'busy' : 'free'}">${st.busy ? tUntil(st.until) : t('freePill')}</div>
+      </div>
+      <div class="horizon">${days.map(d => { const load = dayLoad(m.id, d); const isToday = d === todayStr(); return `<div class="hbar l${load} ${isToday ? 'today' : ''}"></div>`; }).join('')}</div>
+      <div class="horizon-lbl"><span>${t('todayLbl')}</span><span>+4wk</span></div>
+    </div>
+  `;
+    }
+
+    function modalHTML() {
+      const m = MACHINES.find(x => x.id === state.modalMachine);
+      const days = fullRangeDays();
+      const dowArr = state.lang === 'de' ? DOW_DE : DOW;
+      const list = (state.bookingsCache[m.id] || []).filter(b => new Date(b.start).toISOString().slice(0, 10) === state.modalDate).sort((a, b) => new Date(a.start) - new Date(b.start));
+      return `
+    <div class="overlay" id="modal-overlay">
+      <div class="modal">
+        <div class="modal-head">
+          <div><h2 class="serif">${m.label}</h2><div class="type-lbl">${m.type} \u00b7 ${state.editingBookingId ? t('editSlotTitle') : t('bookAheadLbl')}</div></div>
+          <button class="close" id="btn-close">&times;</button>
+        </div>
+        <div class="strip-month-lbl serif" id="strip-month-lbl">${monthLabelFor(state.modalDate)}</div>
+        <div class="strip3w" id="strip3w">
+          ${days.map(d => {
+        const dt = new Date(d + 'T00:00:00'); const load = dayLoad(m.id, d); const sel = d === state.modalDate; const isToday = d === todayStr();
+        return `<div class="day-pill ${sel ? 'sel' : ''}" data-pick-day="${d}">
+              <div class="dname">${dowArr[dt.getDay()]}</div>
+              <div class="dnum tabular">${dt.getDate()}</div>
+              ${isToday ? `<div class="dtoday"></div>` : `<div class="ddot ${load > 0 ? '' : 'none'}"></div>`}
+            </div>`;
+      }).join('')}
+        </div>
+        <div class="day-list">
+          ${list.length === 0 ? `<div class="empty">\u2014</div>` :
+          list.map(b => `
+              <div class="booking">
+                <span class="tabular">${fmtTime(new Date(b.start))} \u2013 ${fmtTime(new Date(b.end))}</span>
+                ${(b.building === state.student.building && b.room === state.student.room) ? `<span class="badge-mine">${t('yourTag')}</span>` : `<span class="who-tag">${tBldgRoom(b.building, b.room)}</span>`}
+              </div>`).join('')
+        }
+        </div>
+        ${state.formError ? `<div class="error">${state.formError}</div>` : ''}
+        <div class="row2">
+          <div><label>${t('startTimeLabel')}</label><input type="time" id="in-start" value="${state.formStart}" /></div>
+          <div><label>${t('durationLabel')}</label><input type="number" id="in-duration" value="${state.formDuration}" min="10" max="360" step="5" /></div>
+        </div>
+        <button class="btn btn-primary btn-full" id="btn-book">${state.editingBookingId ? t('saveChangesBtn') : t('bookBtn')}</button>
+      </div>
+    </div>
+  `;
+    }
+
+    function changePassHTML() {
+      return `
+    <div class="overlay" id="cp-overlay">
+      <div class="modal" style="max-width:380px;">
+        <div class="modal-head"><h2 class="serif">${t('changePassTitle')}</h2><button class="close" id="cp-close">&times;</button></div>
+        ${state.changePassError ? `<div class="error">${state.changePassError}</div>` : ''}
+        ${state.changePassSuccess ? `<div class="success">${state.changePassSuccess}</div>` : ''}
+        <label style="margin-top:14px;">${t('currentPassLabel')}</label><input type="password" id="cp-old" maxlength="6" inputmode="numeric" />
+        <label>${t('newPassLabel')}</label><input type="password" id="cp-new" maxlength="6" inputmode="numeric" />
+        <label>${t('confirmPassLabel')}</label><input type="password" id="cp-confirm" maxlength="6" inputmode="numeric" />
+        <button class="btn btn-primary btn-full" id="cp-submit">${t('updatePassBtn')}</button>
+      </div>
+    </div>
+  `;
+    }
+
+    function bindBoardEvents() {
+      document.getElementById('who-toggle').onclick = toggleMenu;
+      const logoutBtn = document.getElementById('btn-logout'); if (logoutBtn) logoutBtn.onclick = handleLogout;
+      const cpBtn = document.getElementById('btn-change-pass'); if (cpBtn) cpBtn.onclick = openChangePass;
+      const tlPrev = document.getElementById('tl-prev'); if (tlPrev) tlPrev.onclick = () => { state.timelineDate = addDays(state.timelineDate, -1); render(); };
+      const tlNext = document.getElementById('tl-next'); if (tlNext) tlNext.onclick = () => { state.timelineDate = addDays(state.timelineDate, 1); render(); };
+      const tlDate = document.getElementById('tl-date'); if (tlDate) tlDate.onchange = (e) => { state.timelineDate = e.target.value; render(); };
+      document.querySelectorAll('[data-tl-machine]').forEach(el => { el.onclick = () => openMachine(el.getAttribute('data-tl-machine'), state.timelineDate); });
+      document.querySelectorAll('[data-open]').forEach(el => { el.onclick = () => openMachine(el.getAttribute('data-open')); });
+      document.querySelectorAll('[data-cancel]').forEach(el => { el.onclick = () => { const [machineId, bookingId] = el.getAttribute('data-cancel').split('|'); cancelBooking(machineId, bookingId); }; });
+      document.querySelectorAll('[data-edit]').forEach(el => { el.onclick = () => { const [machineId, bookingId] = el.getAttribute('data-edit').split('|'); editBooking(machineId, bookingId); }; });
+      if (state.modalMachine) {
+        document.getElementById('btn-close').onclick = closeModal;
+        document.getElementById('modal-overlay').onclick = (e) => { if (e.target.id === 'modal-overlay') closeModal(); };
+        document.querySelectorAll('[data-pick-day]').forEach(el => { el.onclick = () => { state.modalDate = el.getAttribute('data-pick-day'); render(); scrollStripToSelected(300); updateStripMonthLabel(); }; });
+        const stripEl = document.getElementById('strip3w');
+        if (stripEl) {
+          stripEl.addEventListener('scroll', updateStripMonthLabel);
+          stripEl.addEventListener('wheel', (e) => {
+            const delta = e.deltaX !== 0 ? e.deltaX : e.deltaY;
+            if (delta === 0) return;
+            e.preventDefault();
+            stripEl.scrollLeft += delta * 0.35; // slow the fling down to ~35% speed
+          }, { passive: false });
+        }
+        document.getElementById('in-start').oninput = (e) => { state.formStart = e.target.value; };
+        document.getElementById('in-duration').oninput = (e) => { state.formDuration = e.target.value; };
+        document.getElementById('btn-book').onclick = submitBooking;
+      }
+      if (state.changePassOpen) {
+        document.getElementById('cp-close').onclick = closeChangePass;
+        document.getElementById('cp-overlay').onclick = (e) => { if (e.target.id === 'cp-overlay') closeChangePass(); };
+        document.getElementById('cp-submit').onclick = () => { submitChangePass(document.getElementById('cp-old').value, document.getElementById('cp-new').value, document.getElementById('cp-confirm').value); };
+      }
+    }
+
+    applyTheme();
+    render();
+  </script>
+</body>
+
+</html>
