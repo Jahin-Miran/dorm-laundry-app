@@ -933,13 +933,25 @@
       lang: 'en', theme: 'light', timelineDate: todayStr(), editingBookingId: null,
     };
 
-    function todayStr() { return new Date().toISOString().slice(0, 10); }
-    function addDays(dateStr, n) { const d = new Date(dateStr + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
-    function fullRangeDays() { return Array.from({ length: PAST_DAYS + FUTURE_DAYS + 1 }, (_, i) => addDays(todayStr(), i - PAST_DAYS)); }
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDays(dateStr, n) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + n));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function fullRangeDays() {
+      return Array.from({ length: PAST_DAYS + FUTURE_DAYS + 1 }, (_, i) => addDays(todayStr(), i - PAST_DAYS));
+    }
+
     function monthLabelFor(dateStr) {
-      const dt = new Date(dateStr + 'T00:00:00');
+      const [y, m] = dateStr.split('-').map(Number);
       const arr = state.lang === 'de' ? MONTHS_DE : MONTHS;
-      return `${arr[dt.getMonth()]} ${dt.getFullYear()}`;
+      return `${arr[m - 1]} ${y}`;
     }
     async function sha256(text) {
       const enc = new TextEncoder().encode(text);
